@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.hanzi.core.PassageRules
 import app.hanzi.writing.AppViewModel
 import app.hanzi.writing.Screen
 import app.hanzi.writing.data.Progress
@@ -96,8 +97,15 @@ fun ListsScreen(vm: AppViewModel, progress: Progress) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(list.name, style = MaterialTheme.typography.titleSmall)
                                 Text(list.chars.joinToString(""), fontSize = 20.sp, maxLines = 2)
+                                list.passage?.let { pp ->
+                                    Text(
+                                        "Whole text: ${(PassageRules.completion(pp) * 100).toInt()}%" + if (pp.finalPassed) " ✓" else "",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { vm.startCustomList(list) }) { Text("Practise") }
+                                    Button(onClick = { vm.startPassage(list) }) { Text("Whole text") }
+                                    OutlinedButton(onClick = { vm.startCustomList(list) }) { Text("Characters") }
                                     OutlinedButton(onClick = { vm.deleteCustomList(list.id) }) { Text("Delete") }
                                 }
                             }

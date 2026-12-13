@@ -21,6 +21,7 @@ import app.hanzi.writing.ui.HanziTheme
 import app.hanzi.writing.ui.HomeScreen
 import app.hanzi.writing.ui.LearnScreen
 import app.hanzi.writing.ui.ListsScreen
+import app.hanzi.writing.ui.PassageScreen
 import app.hanzi.writing.ui.ProgressScreen
 import app.hanzi.writing.ui.ResultScreen
 
@@ -52,6 +53,7 @@ private fun App(vm: AppViewModel) {
         Screen.CustomText -> CustomTextScreen(vm)
         Screen.Learn -> LearnScreen(vm, progress.settings)
         Screen.Progress -> ProgressScreen(vm, progress)
+        Screen.Passage -> PassageScreen(vm, progress)
         is Screen.Result -> ResultScreen(vm, screen.results)
     }
 }

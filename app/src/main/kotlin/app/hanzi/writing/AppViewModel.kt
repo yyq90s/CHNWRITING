@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import app.hanzi.core.CustomTextResult
 import app.hanzi.core.DailyPlanner
 import app.hanzi.core.Grade
+import app.hanzi.core.PassageProgress
 import app.hanzi.core.Scheduler
 import app.hanzi.writing.data.CharacterRepository
 import app.hanzi.writing.data.CustomList
@@ -28,6 +29,7 @@ sealed interface Screen {
     data object CustomText : Screen
     data object Learn : Screen
     data object Progress : Screen
+    data object Passage : Screen
     data class Result(val results: List<CharacterResult>) : Screen
 }
 
@@ -55,6 +57,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var learnItems by mutableStateOf<List<LearnItem>>(emptyList())
         private set
+    /** The custom list being practised as a whole text. */
+    var passageList by mutableStateOf<CustomList?>(null)
+        private set
 
     init {
         viewModelScope.launch {
@@ -81,6 +86,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun back() {
         screen = when (screen) {
             Screen.CustomText -> Screen.Lists
+            Screen.Passage -> Screen.Lists
             else -> Screen.Home
         }
     }
@@ -106,7 +112,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Records one finished quiz round in the review schedule. */
-    fun recordResult(char: String, grade: Grade) {
+    fun recordResult(char: String, grade: Grade) = recordResults(mapOf(char to grade))
+
+    /** Records several characters at once, e.g. after writing a whole text from memory. */
+    fun recordResults(grades: Map<String, Grade>) {
+        if (grades.isEmpty()) return
         val today = today()
         viewModelScope.launch {
             store.update { p ->
@@ -115,11 +125,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     today - 1 -> p.streakDays + 1
                     else -> 1
                 }
+                val updated = grades.mapValues { (c, g) -> Scheduler.review(p.reviews[c], c, g, today) }
                 p.copy(
-                    reviews = p.reviews + (char to Scheduler.review(p.reviews[char], char, grade, today)),
+                    reviews = p.reviews + updated,
                     streakDays = streak,
                     lastStudyDay = today,
-                    doneToday = if (p.doneDay == today) p.doneToday + 1 else 1,
+                    doneToday = (if (p.doneDay == today) p.doneToday else 0) + grades.size,
                     doneDay = today,
                 )
             }
@@ -130,7 +141,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.Result(results)
     }
 
-    fun saveCustomList(name: String, text: String, result: CustomTextResult, chars: List<String>) {
+    fun startPassage(list: CustomList) {
+        passageList = list
+        screen = Screen.Passage
+    }
+
+    fun savePassageProgress(listId: String, passage: PassageProgress) {
+        viewModelScope.launch {
+            store.update { p ->
+                p.copy(customLists = p.customLists.map { if (it.id == listId) it.copy(passage = passage) else it })
+            }
+        }
+    }
+
+    /**
+     * Saves the text as a list, then opens character practice or, with [wholeText],
+     * whole-text practice.
+     */
+    fun saveCustomList(name: String, text: String, result: CustomTextResult, chars: List<String>, wholeText: Boolean = false) {
         val contexts = result.items.filter { it.char in chars }.associate { it.char to it.context }
         val list = CustomList(
             id = UUID.randomUUID().toString(),
@@ -140,7 +168,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             contexts = contexts,
         )
         viewModelScope.launch { store.update { it.copy(customLists = listOf(list) + it.customLists) } }
-        startCustomList(list)
+        if (wholeText) startPassage(list) else startCustomList(list)
     }
 
     fun deleteCustomList(id: String) {

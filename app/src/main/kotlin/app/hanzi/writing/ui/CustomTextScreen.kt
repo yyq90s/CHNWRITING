@@ -80,7 +80,11 @@ fun CustomTextScreen(vm: AppViewModel) {
                     "${chosen.size} characters to practise",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text("Tap a character to include or skip it. Learned characters are marked ✓.", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "Tap a character to include or skip it in character practice. Learned characters are marked ✓. " +
+                        "Whole-text practice always uses every character, in order.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     result.practisable.forEach { item ->
@@ -105,10 +109,14 @@ fun CustomTextScreen(vm: AppViewModel) {
                         onClick = { skipped = skipped + result.practisable.map { it.char }.filter { it in learned } },
                         enabled = result.practisable.any { it.char in learned },
                     ) { Text("Skip learned") }
-                    Button(
+                    OutlinedButton(
                         onClick = { vm.saveCustomList(name, text, result, chosen) },
                         enabled = chosen.isNotEmpty(),
-                    ) { Text("Save and practise") }
+                    ) { Text("Practise characters") }
+                    Button(
+                        onClick = { vm.saveCustomList(name, text, result, result.practisable.map { it.char }, wholeText = true) },
+                        enabled = result.practisable.isNotEmpty(),
+                    ) { Text("Learn to write the whole text") }
                 }
             }
         }

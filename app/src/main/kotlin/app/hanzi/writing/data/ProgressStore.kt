@@ -1,5 +1,6 @@
 package app.hanzi.writing.data
 
+import app.hanzi.core.PassageProgress
 import app.hanzi.core.ReviewState
 import app.hanzi.core.Strictness
 import java.io.File
@@ -22,6 +23,8 @@ data class CustomList(
     val chars: List<String>,
     /** Sentence each character came from. */
     val contexts: Map<String, String> = emptyMap(),
+    /** Progress through whole-text practice, once started. */
+    val passage: PassageProgress? = null,
 )
 
 @Serializable
